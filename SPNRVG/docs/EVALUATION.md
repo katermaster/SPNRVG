@@ -1,8 +1,7 @@
 # Evaluation protocols
 
 Evaluation settings in this release are explicit and versioned through input,
-source, weight, and environment records. These definitions do not retroactively
-validate scores whose original computation is unavailable.
+source, weight, and environment records. 
 
 ## 1. Inputs and pairing
 
