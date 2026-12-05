@@ -3,107 +3,172 @@
 **Spectral Prior-Guided Noise Refinement for Video Generation**  
 Wenbin Yan, Miao Fan, and Chen Ma
 
-SPNRVG implements a spectrum-conditioned residual adapter for a frozen
-[VideoCrafter2](https://github.com/AILab-CVC/VideoCrafter) video diffusion model.
-The adapter combines multi-resolution Fourier descriptors, timestep conditioning,
-and complementary spectral and temporal reconstruction losses. The default
-configuration contains **518,404 trainable parameters**.
+SPNRVG implements a lightweight, spectrum-conditioned residual adapter for a
+**frozen VideoCrafter2** video diffusion backbone. It combines multi-resolution
+spatial Fourier descriptors, timestep-conditioned refinement, and spectral and
+temporal reconstruction objectives. The default adapter has **518,404 trainable
+parameters**; the pretrained backbone remains frozen.
 
-![SPNR architecture](docs/assets/architecture.png)
+[Manuscript](docs/manuscript.pdf) ·
+[Method](docs/METHOD.md) ·
+[Evaluation](docs/EVALUATION.md) ·
+[Reproducibility](docs/REPRODUCIBILITY.md) ·
+[Validation](docs/VALIDATION.md)
 
-[Manuscript](docs/manuscript.pdf) · [Method and implementation](docs/METHOD.md) ·
-[Evaluation protocols](docs/EVALUATION.md) · [Validation status](docs/VALIDATION.md)
+![Architecture of the SPNR spectral prior and noise refinement modules](docs/assets/architecture.png)
 
-## Release scope
+## Overview
 
-This release provides training, checkpoint resume, paired video generation,
-ablation configurations, metric computation, and CPU correctness tests. It
-consolidates the experimental scripts associated with manuscript revision 47.
+The implementation provides:
 
-**Reproducing the implementation is distinct from reproducing every manuscript
-number.** The original adapter checkpoints and complete evaluation provenance
-are not included. The manuscript's LPIPS/SSIM pairing and composite temporal
-score were not specified, and its complete RTFM training protocol is unavailable.
-This repository does not manufacture those settings or claim that its new metric
-outputs reproduce the manuscript table entries. See the explicit
-[reproducibility matrix](docs/REPRODUCIBILITY.md).
+- **Spectral prior extraction:** spatial FFT and multi-resolution pooling of
+  frozen U-Net features, followed by a compact learned projection.
+- **Noise refinement:** timestep-conditioned modulation and factorized spatial
+  and temporal convolutions, with a zero-initialized residual output.
+- **Adapter training:** noise prediction loss and optional spectral/temporal
+  reconstruction losses. Frozen VAE parameters preserve input gradients needed
+  by the auxiliary objectives.
+- **Controlled experiments:** source-disjoint data checks, resumable training,
+  six ablation configurations, matched prompt/seed generation, and explicit
+  evaluation protocols.
 
-## Requirements
+This release uses VideoCrafter2's native **16-frame** setting. It does not provide
+temporal extension to 32/64 frames or a VideoLDM implementation. Architectural
+details and equation-to-code mappings are in [METHOD.md](docs/METHOD.md).
 
-- Linux, Python 3.10–3.12; Python 3.12 is the target server environment.
-- A CUDA GPU for VideoCrafter2 and VBench. The recorded experimental hardware was
-  one RTX 5090 with 32 GB memory; the new release has not been rerun on that GPU.
-- PyTorch 2.8.0, torchvision 0.23.0, CUDA 12.8 wheels for the target configuration.
-- Sufficient host RAM for the approximately 6.9 GiB backbone checkpoint and model
-  construction. Memory mapping reduces checkpoint copies but does not eliminate
-  construction-time memory use.
-- Separately obtained UCF-Crime videos and pretrained weights. No video data,
-  model checkpoints, or external implementation source is redistributed here.
+## Release status
 
-CPU unit tests do not require the dataset or pretrained models.
+This is a research implementation associated with the included manuscript.
+Training, sampling, and evaluation code are provided; **trained SPNR checkpoints,
+raw UCF-Crime videos, and metric model weights are not included**.
 
-## Installation
+Local CPU checks cover the adapter, gradient flow, data contracts, and metric I/O.
+They do not establish full GPU integration or reproduce every manuscript table
+entry. The original LPIPS/SSIM pairing, composite temporal score, and complete
+RTFM training protocol are not recoverable from the released artifacts. See the
+[reproducibility matrix](docs/REPRODUCIBILITY.md) for supported workflows
+and remaining requirements. No publication or acceptance status is implied.
 
-Run the commands below **from the repository root**. Relative configuration paths
-are resolved from the working directory, while `extends` is relative to its YAML file.
+## Repository layout
+
+The GitHub repository contains the Python project in an inner **`SPNRVG/`**
+directory. Run commands from the directory containing `pyproject.toml`.
+
+```text
+SPNRVG/                         # Git repository root
+├── README.md                   # This page
+├── .github/workflows/ci.yml     # GitHub CPU checks
+├── LICENSE
+├── CITATION.cff
+└── SPNRVG/                     # Python project: run commands here
+    ├── pyproject.toml
+    ├── src/spnrvg/             # Adapter, training, sampling, and metrics
+    ├── configs/                # Full model and controlled ablations
+    ├── data/                   # Source splits, clip lists, and example prompts
+    ├── requirements/           # Training, evaluation, and development packages
+    ├── scripts/                # Source setup, ablations, smoke test, packaging
+    ├── tests/                  # CPU correctness tests
+    └── docs/                   # Method, evaluation, validation, and manuscript
+```
+
+The ZIP stored at the repository root is an initial source snapshot. Use a Git
+checkout of `main` for subsequent updates. A standalone source ZIP is already
+rooted at the Python project directory; after extracting it, locate `pyproject.toml`
+instead of adding another `SPNRVG/` level.
+
+## 1. Installation
+
+### GPU environment
+
+The target server configuration is Linux, Python 3.12, one RTX 5090 with 32 GB
+VRAM, PyTorch 2.8.0, torchvision 0.23.0, and CUDA 12.8 wheels. Python 3.10–3.12 is
+supported by the package. This refactored release still requires a complete GPU
+integration run; actual memory demand depends on the objective and video settings.
 
 ```bash
+git clone https://github.com/katermaster/SPNRVG.git spnrvg-repo
+cd spnrvg-repo/SPNRVG
+
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install torch==2.8.0 torchvision==0.23.0 \
   --index-url https://download.pytorch.org/whl/cu128
-python -m pip install -r requirements/train.txt
+
+# eval.txt includes the training dependencies and the additional metrics packages.
+python -m pip install -r requirements/eval.txt
 python -m pip install -e . --no-deps
+python -m pip check
 ```
 
-Use a fresh environment instead of the historical `activate-numeric.sh` or
-`PYTHONPATH` package overlays. Do not install VideoCrafter's old requirements over
-this environment: they pin an older PyTorch build. The release pins direct
-dependencies; every run also records the installed environment. The complete
-Linux dependency set still needs the GPU integration check described below.
-Build isolation installs a recent setuptools for package metadata; the runtime
-setuptools pin in `requirements/train.txt` supports the older external imports.
+For training alone, `requirements/train.txt` can replace `requirements/eval.txt`.
+Install all dependencies needed for an experiment **before generating videos**:
+the sampling protocol records the installed environment and rejects incompatible
+continuation settings. Direct dependencies are pinned; the resolved environment
+is also saved with each run.
 
-For CPU development only:
+Use a fresh environment. Do not overlay the old `activate-numeric.sh` package
+directory or install VideoCrafter's historical requirements over this setup.
+Package builds use an isolated, recent setuptools; the separate runtime pin
+supports imports in the older external code.
+
+### CPU development environment
+
+In a separate fresh environment, from the Python project directory:
 
 ```bash
 python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -e . -r requirements/dev.txt
+python -m pip install -e . -r requirements/dev.txt \
+  opencv-python-headless==4.10.0.84 scikit-learn==1.5.2
 python -m unittest discover -s tests -v
 ```
 
-## Obtain the backbone and evaluation code
+CPU tests require neither UCF-Crime nor pretrained VideoCrafter2 weights.
+Full backbone training and video generation require CUDA.
 
-External snapshots are pinned in [external-lock.json](external-lock.json). The
-installer verifies every file against the original experimental source archive.
+## 2. External code and pretrained weights
+
+Install the pinned VideoCrafter and VBench source snapshots:
 
 ```bash
-# Download source only from the official repositories.
 python scripts/fetch_backbones.py --download
+```
 
-# Alternative for a server without reliable GitHub access:
+If GitHub is unavailable from the server, download the exact snapshots on another
+machine and pass their ZIP files:
+
+```bash
 python scripts/fetch_backbones.py \
   --videocrafter-zip /path/to/VideoCrafter-main.zip \
   --vbench-zip /path/to/VBench-master.zip
 ```
 
-Expected revisions:
-
-| Dependency | Revision |
+| Dependency | Pinned revision |
 | --- | --- |
-| VideoCrafter | `f6c7f7f28f71d3069a9ee0e002d2f4b019eb78f6` |
-| VBench | `fd18b3d055cb0fc6f066ca90fe2c3c8cbb698490` |
+| [VideoCrafter](https://github.com/AILab-CVC/VideoCrafter) | `f6c7f7f28f71d3069a9ee0e002d2f4b019eb78f6` |
+| [VBench](https://github.com/Vchitect/VBench) | `fd18b3d055cb0fc6f066ca90fe2c3c8cbb698490` |
 
-Place the official [VideoCrafter2 checkpoint](https://huggingface.co/VideoCrafter/VideoCrafter2)
-at `checkpoints/VideoCrafter2/model.ckpt`, or configure an existing location.
-The entire checkpoint is hashed and loaded strictly. The text encoder is part of
-the checkpoint; do not substitute a Stable Diffusion or VideoLDM checkpoint.
+The installer verifies file hashes against
+[external-lock.json](external-lock.json) and the source manifests. A newer
+`main` ZIP may fail verification even when its filename is unchanged.
 
-## Prepare UCF-Crime
+Obtain the official [VideoCrafter2 checkpoint](https://huggingface.co/VideoCrafter/VideoCrafter2)
+and place it at:
 
-Obtain UCF-Crime from its [official project](https://www.crcv.ucf.edu/projects/real-world/).
-Use the included source-level partitions and reviewed clip lists:
+```text
+checkpoints/VideoCrafter2/model.ckpt
+```
+
+The checkpoint is approximately 6.9 GiB and includes the text encoder. Loading
+also needs host RAM for model construction. Source installation does not download
+model weights. The loader records the checkpoint hash and loads its state strictly.
+Separate VBench/I3D/LPIPS weights are needed only for the corresponding metrics;
+see [evaluation setup](docs/EVALUATION.md).
+
+## 3. Data and local configuration
+
+Obtain UCF-Crime from the [official project](https://www.crcv.ucf.edu/projects/real-world/).
+The default data layout, relative to the Python project directory, is:
 
 ```text
 data/
@@ -113,66 +178,100 @@ data/
 └── prompts/examples.jsonl
 ```
 
-The release includes **138 training clips and 25 validation clips**, with no
-source-video overlap between train, validation, and test. Training covers 14
-categories; the reviewed validation subset covers 13 and excludes Abuse.
-`verified: true` records caption/usability review, **not** temporal anomaly
-annotation. Do not use these fields as downstream abnormal-frame labels.
+The repository includes **138 reviewed training clips** from 14 categories and
+**25 reviewed validation clips** from 13 categories. The validation subset does
+not include Abuse. The source manifests are checked for train/validation/test
+overlap. `verified: true` records caption and usability review; it does **not**
+provide abnormal-frame labels. See the [data documentation](data/README.md).
+
+For a new installation using the default paths:
 
 ```bash
-python -m spnrvg check-data
-python -m spnrvg check-data --check-files --decode
+cp configs/full.yaml configs/local.yaml
 ```
 
-The first command validates metadata without requiring videos. The second reads
-every selected clip and checks duration, shape, and file availability. Source
-videos are hashed before training. See [data/README.md](data/README.md).
-
-For an existing AutoDL installation, copy `configs/local.example.yaml` to
-`configs/local.yaml` and edit the four external paths. Use `--config
-configs/local.yaml` in the following commands.
-
-## Train
+For an existing AutoDL setup, use the alternative template:
 
 ```bash
-python -m spnrvg doctor --config configs/local.yaml
+cp configs/local.example.yaml configs/local.yaml
+```
+
+Edit its four machine-specific paths: `vc_repo`, `vc_config`, `weights`, and
+`data_root`. For example, if video paths in the manifest start with
+`UCF_Crimes/Videos/`, set `data_root` to `/root/autodl-tmp/data`, not to the
+`Videos` directory itself. Relative paths are resolved from the working directory;
+YAML `extends` paths are resolved from the configuration file's directory.
+
+Validate the metadata and then the selected video files:
+
+```bash
+python -m spnrvg check-data --config configs/local.yaml
+python -m spnrvg check-data --config configs/local.yaml --check-files --decode
 python -m spnrvg doctor --config configs/local.yaml --load-model
-python scripts/smoke_gpu.py --config configs/local.yaml --out runs/smoke-release
-python -u -m spnrvg train --config configs/local.yaml
 ```
 
-The smoke check performs one optimizer update, validates a nonzero adapter
-gradient, and generates one video. Inspect that video before a full run; it is
-an integration check, not an experiment result.
+The first command works without videos. The second decodes every selected clip
+and checks file availability, frame bounds, and tensor shape. The third verifies
+that the pretrained backbone can be loaded on the GPU.
 
-The default protocol is 16 frames, 8 fps, 320×512 resolution, 500 optimizer
-updates, micro-batch 1, accumulation 4, AdamW at `1e-4`, and BF16. Training uses
-`gamma_max=1`, `lambda_spec=lambda_temp=0.1`, and seed 42. Three fixed validation
-noise repeats are evaluated every 100 updates; they are not independent training
-runs. Model selection uses the mean validation total objective within each run.
+## 4. Train SPNR
 
-Artifacts in `runs/full/`:
+Start with the one-update integration check:
 
-| Artifact | Contents |
+```bash
+python scripts/smoke_gpu.py --config configs/local.yaml --out runs/smoke-release
+```
+
+It checks a nonzero adapter gradient, saves a checkpoint, evaluates one validation
+clip, and generates one video. Inspect `runs/smoke-release/sample/` before a full
+run. Use a new smoke output directory on each fresh check.
+
+Train the full configuration:
+
+```bash
+mkdir -p logs
+set -o pipefail
+python -u -m spnrvg train --config configs/local.yaml 2>&1 | tee logs/train-full.log
+```
+
+| Setting | Default |
 | --- | --- |
-| `run-from-0.json` | Resolved config, environment, data/backbone/source hashes |
-| `train.jsonl` | Loss components, gradient norm, update time, allocated/reserved GPU memory |
-| `last.pt` | Latest saved adapter, optimizer, update number, configuration, input identity |
-| `best.pt` | Lowest validation-objective checkpoint within this run |
+| Backbone | Frozen VideoCrafter2 |
+| Trainable adapter parameters | 518,404 |
+| Clip | 16 frames, 8 fps, 320 × 512 pixels (height × width) |
+| Optimizer | AdamW; learning rate `1e-4`; weight decay `0.01` |
+| Micro-batch / gradient accumulation | 1 / 4 (effective batch 4) |
+| Optimizer updates / seed | 500 / 42 |
+| Training precision | BF16 autocast |
+| Refinement strength | `adapter.gamma_max: 1.0` |
+| Auxiliary losses | `lambda_spec: 0.1`, `lambda_temp: 0.1` |
+| Validation | Every 100 updates, with 3 fixed noise repeats |
 
-Resume at a saved optimizer-update boundary:
+Outputs are saved to `runs/full/` by default:
+
+| File | Contents |
+| --- | --- |
+| `run-from-0.json` | Resolved configuration, environment, data and source hashes |
+| `train.jsonl` | Loss terms, gradient norm, update time, validation loss, CUDA memory |
+| `last.pt` | Latest saved adapter, optimizer state, update, configuration, and input identity |
+| `best.pt` | Checkpoint selected by the mean validation total objective |
+
+Resume from a saved checkpoint with the same configuration:
 
 ```bash
 python -u -m spnrvg train --config configs/local.yaml --resume runs/full/last.pt
 ```
 
-`updates` is the **total** target, not an additional count. Increase it before
-resuming an already completed 500-update run. Resume checks configuration, source
-code, selected videos, and pretrained weights. Existing runs are never silently
-overwritten. Changes to data, losses, precision, or code require a new run.
-Training logs after the saved checkpoint are backed up before replaying updates.
+`train.updates` is the **total target**, not additional updates. To continue a
+completed 500-update run, increase it first. Resume verifies configuration,
+source code, selected videos, and pretrained weights. Changed objectives, code,
+or data require a new run. Logs ahead of the saved checkpoint are backed up
+before replay. Use `last.pt` at a matched update budget for controlled ablations;
+validation objectives with different loss terms are not directly comparable.
 
-## Run controlled ablations
+## 5. Controlled ablations
+
+The launcher runs configurations sequentially and releases the GPU between runs:
 
 ```bash
 python scripts/run_ablation.py --config configs/local.yaml --dry-run
@@ -180,74 +279,85 @@ python scripts/run_ablation.py --config configs/local.yaml \
   --variants full diffusion_only no_spectral no_temporal spatial_full spatial_diffusion_only
 ```
 
-| Configuration | Spectral descriptor | Spectral loss | Temporal loss |
+| Variant | Descriptor | Spectral weight | Temporal weight |
 | --- | --- | ---: | ---: |
-| `full` | Yes | 0.1 | 0.1 |
-| `diffusion_only` | Yes | 0 | 0 |
-| `no_spectral` | Yes | 0 | 0.1 |
-| `no_temporal` | Yes | 0.1 | 0 |
+| `full` | Spatial Fourier amplitude | 0.1 | 0.1 |
+| `diffusion_only` | Spatial Fourier amplitude | 0 | 0 |
+| `no_spectral` | Spatial Fourier amplitude | 0 | 0.1 |
+| `no_temporal` | Spatial Fourier amplitude | 0.1 | 0 |
 | `spatial_full` | Activation pooling | 0.1 | 0.1 |
 | `spatial_diffusion_only` | Activation pooling | 0 | 0 |
 
-The two spatial configurations make descriptor comparisons possible at matched
-loss weights. They do not retroactively define the unspecified settings of the
-manuscript's old spatial-adapter score. Compare `last.pt` at the same update budget
-for the 500-update study; best validation objectives across different losses are
-not directly comparable.
+The launcher writes to `runs/ablation/<variant>/`, independently of `runs/full/`.
+Add `--resume` to continue compatible saved runs. The unadapted baseline requires
+no training: omit `--adapter` when sampling. The spatial variants compare the
+descriptor at matched loss weights; they do not establish unspecified settings
+behind older manuscript table entries.
 
-## Generate matched videos
+## 6. Generate matched videos
 
-Use the same prompt file, ordered seed bases, resolution, precision, sampler, and
-guidance for every variant. The example prompt file contains 13 training-source
-captions covering the validation-reference categories; it is a demonstration
-protocol, not the historical held-out evaluation set.
+Use the same prompt manifest, seed list, video shape, precision, sampler, and
+guidance for all variants:
 
 ```bash
+# Frozen VideoCrafter2 baseline
 python -u -m spnrvg sample --config configs/local.yaml \
   --prompts data/prompts/examples.jsonl --seeds 1100 2200 3300 \
   --out generated/comparison/base
 
+# VideoCrafter2 + SPNR
 python -u -m spnrvg sample --config configs/local.yaml \
   --adapter runs/full/last.pt \
   --prompts data/prompts/examples.jsonl --seeds 1100 2200 3300 \
   --out generated/comparison/full
 ```
 
-DDIM uses 50 steps, eta 0, and guidance 7.5. The default inference factor is 0.5,
-so a checkpoint trained with `gamma_max=1` samples with 0.5. Change
-`sample.gamma_factor` to 1.0 to examine the full training strength in a **new**
-output directory. Native sampler dtype is preserved. Conditional and
-unconditional predictions are both refined before classifier-free guidance.
+If using the ablation launcher, replace the adapter path with, for example,
+`runs/ablation/full/last.pt`.
 
-Each video has a sidecar with its prompt, seed, hash, generation time, and GPU
-allocation. Repeating a command skips completed, hash-verified videos. If a process
-was forcibly killed, check that it has stopped before removing its `.sampling.lock`
-or `.training.lock`; these locks prevent concurrent writers.
+Sampling uses **DDIM, 50 denoising steps, eta 0, and guidance 7.5**. The default
+`sample.gamma_factor` is **0.5**, multiplying the checkpoint's training strength.
+The native backbone prediction dtype is preserved. Both conditional and
+unconditional branches are refined before classifier-free guidance.
 
-Historical `last.pt` files with `adapter`, `args`, and `step` can be loaded for
-sampling. Legacy training resume is intentionally not inferred from incomplete
-old metadata. Bitwise equality with an old server run is not guaranteed.
+The 13 example prompts are training-source captions for pipeline demonstrations,
+not an independent test set. Three seed bases produce 39 videos per variant.
+The actual seed is `seed_base + prompt_index`; preserve prompt order. For a
+scientific benchmark, fix a suitable evaluation prompt set before inspecting
+generated results.
 
-## Evaluate
+Each output directory contains `protocol.json`, MP4 videos, and per-video JSON
+records with hashes, prompts, seeds, time, and CUDA allocation. Repeating the
+same command skips completed, hash-verified outputs. Changed settings require
+a new output directory. Historical `{adapter, args, step}` checkpoints are
+supported for sampling, but are not treated as fully recorded training-resume
+states for this release.
 
-Install the evaluation dependencies and configure the VBench model cache:
+## 7. Evaluation
+
+### Paired VBench dimensions
 
 ```bash
-python -m pip install -r requirements/eval.txt
 export VBENCH_CACHE_DIR="$PWD/checkpoints/vbench"
-python -m spnrvg vbench --videos generated/comparison \
-  --repo external/VBench --variants base full --out evaluation/comparison
+
+# Verify paired inputs before loading metric models.
+python -m spnrvg vbench --videos generated/comparison --repo external/VBench \
+  --variants base full --out evaluation/comparison --prepare-only
+
+# Compute the official metrics.
+python -m spnrvg vbench --videos generated/comparison --repo external/VBench \
+  --variants base full --out evaluation/comparison
 ```
 
-This calls the official implementations of subject consistency, motion smoothness,
-and dynamic degree. Outputs include per-video results, paired differences, and
-prompt-cluster bootstrap intervals. Metric weights may need a separate download;
-see [evaluation setup and offline caches](docs/EVALUATION.md). No composite
-temporal score is synthesized. Dynamic degree is motion prevalence, not a
-universal quality ranking.
+Report **subject consistency**, **motion smoothness**, and **dynamic degree**
+separately. The wrapper calls the official implementations and records per-video
+results, paired differences, and 95% prompt-cluster bootstrap intervals. Dynamic
+degree measures motion prevalence and is not a universal quality ranking.
+Metric weights may download on first use; configure the
+[offline caches](docs/EVALUATION.md#2-vbench) beforehand on restricted networks.
+With custom source locations, replace `external/VBench` with the installed path.
 
-Additional commands implement class-wise spectral drift, TorchScript I3D/FVD,
-aligned LPIPS/SSIM, and frame-level AUC/AP:
+### Spectral drift and other metrics
 
 ```bash
 python -m spnrvg export-reference --config configs/local.yaml --out generated/reference
@@ -257,34 +367,87 @@ python -m spnrvg spectral --real generated/reference/videos.jsonl \
   --generated generated/comparison/full/videos.jsonl --out evaluation/spectral-full.json
 ```
 
-For complete commands and input schemas, read [docs/EVALUATION.md](docs/EVALUATION.md).
-All evaluation code calculates values from supplied files; manuscript scores are
-never hard-coded as metric outputs.
+This example uses the 13-category validation subset and is a validation diagnostic.
+For a baseline comparison, also index `generated/comparison/base` and use the
+**same real reference manifest**. Do not change sample budgets or category sets
+between models.
 
-## Tests and contribution
+| Metric command | Required input / scope |
+| --- | --- |
+| `vbench` | Complete matched prompt/seed video groups and official metric weights |
+| `spectral` | Matching real/generated categories, clip shape, and fps; category-averaged spectral W1 |
+| `extract-i3d` + `fvd` | Trusted, hash-identified I3D weights and matched extraction protocols |
+| `paired-metrics` | Genuinely aligned reference/prediction videos for LPIPS and SSIM |
+| `detection-metrics` | Aligned frame-level labels and anomaly scores for AUC/AP |
+
+Full commands, data schemas, formulas, and aggregation conventions are in
+[EVALUATION.md](docs/EVALUATION.md). Matching a text prompt or random seed
+does not establish LPIPS/SSIM alignment with a real video. The release does not
+invent a composite temporal score or supply the missing RTFM detector-training
+pipeline. A small validation sample is useful for checking the evaluation path,
+not for a well-powered publication benchmark.
+
+## 8. Tests and packaging
 
 ```bash
+python -m spnrvg params
+python -m spnrvg check-data
 python -m unittest discover -s tests -v
+
+# Install development tools if not already present.
+python -m pip install -r requirements/dev.txt
 python -m ruff check src tests scripts
+python -m ruff format --check src tests scripts
 python scripts/build_release.py
 ```
 
-CPU tests cover native latent scaling, zero-initialized identity, timestep bounds,
-VAE input-gradient flow, frozen-backbone behavior, checkpoint compatibility, data
-leakage guards, analytic Fréchet cases, and paired statistics. GitHub Actions runs
-CPU tests when the repository is pushed; that workflow has not been executed on
-GitHub for this release and does not certify a full GPU experiment. See
-[CONTRIBUTING.md](CONTRIBUTING.md) and [docs/VALIDATION.md](docs/VALIDATION.md).
+The source archive is created at `dist/SPNRVG-v0.1.0-source.zip` inside the Python
+project. It excludes datasets, weights, generated videos, environments, caches,
+and the locally retained legacy code. It includes per-file SHA-256 checksums.
 
-The source-only archive is written to `dist/SPNRVG-v0.1.0-source.zip`. Local legacy
-files under `main/` are retained for comparison and ignored by Git and the release
-builder. Do not upload the parent workspace, datasets, caches, or checkpoints.
+The public test suite normally reports **18 passed and 1 skipped** when OpenCV
+and scikit-learn are installed. The skip is the legacy forward-parity check,
+whose old local source file is intentionally excluded. CPU tests exercise toy
+backbones for gradient and dtype contracts; they do not substitute for a real
+VideoCrafter2 GPU run. Consult [VALIDATION.md](docs/VALIDATION.md) for the
+observed local checks and [GitHub Actions](https://github.com/katermaster/SPNRVG/actions)
+for actual remote run status.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| `pyproject.toml`, `configs/full.yaml`, or script not found | Enter the inner `SPNRVG/` Python project directory. |
+| Missing `cv2`, Decord, Lightning, or NumPy/SciPy import problems | Confirm `python` and `python -m pip` use the new environment; remove historical package overlays from that shell. |
+| Backbone checkpoint not found | Check `paths.weights` and confirm the file is the VideoCrafter2 checkpoint. |
+| Bare `Killed` / SIGKILL | Inspect host/container RAM limits and other jobs; this alone does not diagnose GPU OOM. |
+| CUDA out of memory | Inspect competing GPU jobs and peak-memory logs; micro-batch is already 1. Record any experimental setting changes. |
+| Source ZIP hash mismatch | Use the pinned external revision; a same-named current `main` ZIP may contain different files. |
+| Existing output / protocol mismatch | Reuse identical inputs to continue, or choose a new output directory for changed settings. |
+| Lock remains after a killed process | Confirm the owner process has stopped before removing the specific `.training.lock` or `.sampling.lock`. |
+
+For detailed recovery notes, see [VALIDATION.md](docs/VALIDATION.md).
 
 ## Citation and license
 
-Citation metadata is provided in [CITATION.cff](CITATION.cff). The included paper
-is a manuscript; no acceptance, DOI, or journal publication is asserted.
+If you use this implementation, cite the software using
+[CITATION.cff](CITATION.cff) and cite the manuscript using its verified bibliographic
+information. Until a publication record exists, do not assign a journal venue
+or DOI to the manuscript.
 
-Original SPNRVG code is licensed under the [MIT License](LICENSE). VideoCrafter,
-VBench, I3D/LPIPS model weights, and UCF-Crime retain their own licenses and terms.
-See [third-party acknowledgements](docs/THIRD_PARTY.md).
+```bibtex
+@misc{yan2026spnrvg,
+  author = {Yan, Wenbin and Fan, Miao and Ma, Chen},
+  title = {SPNRVG: Spectral Prior-Guided Noise Refinement for Video Generation},
+  year = {2026},
+  howpublished = {Software repository},
+  url = {https://github.com/katermaster/SPNRVG},
+  note = {Version 0.1.0; report the commit used in experiments}
+}
+```
+
+Original SPNRVG code is distributed under the [MIT License](LICENSE).
+VideoCrafter, VBench, model weights, and UCF-Crime retain their respective
+licenses and terms. See [THIRD_PARTY.md](docs/THIRD_PARTY.md).
+Contributions and bug reports are welcome; include the exact command, configuration,
+environment, and traceback. See [CONTRIBUTING.md](CONTRIBUTING.md).

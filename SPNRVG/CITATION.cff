@@ -13,3 +13,4 @@ authors:
     given-names: Chen
 license: MIT
 abstract: "Research implementation of spectral-conditioned residual adaptation for frozen VideoCrafter2."
+repository-code: "https://github.com/katermaster/SPNRVG"
