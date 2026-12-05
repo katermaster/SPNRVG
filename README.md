@@ -413,23 +413,6 @@ for actual remote run status.
 
 For detailed recovery notes, see [VALIDATION.md](SPNRVG/docs/VALIDATION.md).
 
-## Citation and license
-
-If you use this implementation, cite the software using
-[CITATION.cff](SPNRVG/CITATION.cff) and cite the manuscript using its verified bibliographic
-information. Until a publication record exists, do not assign a journal venue
-or DOI to the manuscript.
-
-```bibtex
-@misc{yan2026spnrvg,
-  author = {Yan, Wenbin and Fan, Miao and Ma, Chen},
-  title = {SPNRVG: Spectral Prior-Guided Noise Refinement for Video Generation},
-  year = {2026},
-  howpublished = {Software repository},
-  url = {https://github.com/katermaster/SPNRVG},
-  note = {Version 0.1.0; report the commit used in experiments}
-}
-```
 
 Original SPNRVG code is distributed under the [MIT License](SPNRVG/LICENSE).
 VideoCrafter, VBench, model weights, and UCF-Crime retain their respective
