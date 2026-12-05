@@ -48,8 +48,6 @@ intervals describe prompt/sample variability, not retraining variability. Do not
 interpret 16 frames as 16 independent experimental units. Dynamic degree should
 be interpreted with scene motion and consistency, not maximized in isolation.
 
-The manuscript's old composite temporal score has no recoverable aggregation
-definition; this implementation deliberately has no command that reproduces it.
 
 ## 3. Spectral drift
 
