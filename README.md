@@ -33,18 +33,6 @@ This release uses VideoCrafter2's native **16-frame** setting. It does not provi
 temporal extension to 32/64 frames or a VideoLDM implementation. Architectural
 details and equation-to-code mappings are in [METHOD.md](SPNRVG/docs/METHOD.md).
 
-## Release status
-
-This is a research implementation associated with the included manuscript.
-Training, sampling, and evaluation code are provided; **trained SPNR checkpoints,
-raw UCF-Crime videos, and metric model weights are not included**.
-
-Local CPU checks cover the adapter, gradient flow, data contracts, and metric I/O.
-They do not establish full GPU integration or reproduce every manuscript table
-entry. The original LPIPS/SSIM pairing, composite temporal score, and complete
-RTFM training protocol are not recoverable from the released artifacts. See the
-[reproducibility matrix](SPNRVG/docs/REPRODUCIBILITY.md) for supported workflows
-and remaining requirements. No publication or acceptance status is implied.
 
 ## Repository layout
 
