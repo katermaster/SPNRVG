@@ -9,7 +9,6 @@ spatial Fourier descriptors, timestep-conditioned refinement, and spectral and
 temporal reconstruction objectives. The default adapter has **518,404 trainable
 parameters**; the pretrained backbone remains frozen.
 
-[Manuscript](SPNRVG/docs/manuscript.pdf) ·
 [Method](SPNRVG/docs/METHOD.md) ·
 [Evaluation](SPNRVG/docs/EVALUATION.md) ·
 [Reproducibility](SPNRVG/docs/REPRODUCIBILITY.md) ·
