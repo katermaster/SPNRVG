@@ -1,0 +1,7 @@
+# Copy to configs/local.yaml; edit only machine-specific paths.
+extends: full.yaml
+paths:
+  vc_repo: /root/autodl-tmp/VideoCrafter-main
+  vc_config: /root/autodl-tmp/VideoCrafter-main/configs/inference_t2v_512_v2.0.yaml
+  weights: /root/autodl-tmp/checkpoints/VideoCrafter2/model.ckpt
+  data_root: /root/autodl-tmp/data

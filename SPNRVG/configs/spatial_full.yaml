@@ -1,0 +1,6 @@
+extends: full.yaml
+name: spatial_full
+paths:
+  output: runs/spatial_full
+adapter:
+  spatial: true

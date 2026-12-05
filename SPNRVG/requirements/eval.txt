@@ -1,0 +1,7 @@
+-r train.txt
+lpips==0.1.4
+scikit-image==0.24.0
+scikit-learn==1.5.2
+easydict==1.13
+requests==2.32.3
+packaging==24.2

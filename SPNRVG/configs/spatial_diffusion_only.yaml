@@ -1,0 +1,6 @@
+extends: diffusion_only.yaml
+name: spatial_diffusion_only
+paths:
+  output: runs/spatial_diffusion_only
+adapter:
+  spatial: true

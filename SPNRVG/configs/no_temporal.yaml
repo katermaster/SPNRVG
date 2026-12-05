@@ -1,0 +1,6 @@
+extends: full.yaml
+name: no_temporal
+paths:
+  output: runs/no_temporal
+train:
+  lambda_temp: 0.0

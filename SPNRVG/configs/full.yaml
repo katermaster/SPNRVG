@@ -1,0 +1,41 @@
+name: full
+paths:
+  vc_repo: external/VideoCrafter
+  vc_config: external/VideoCrafter/configs/inference_t2v_512_v2.0.yaml
+  weights: checkpoints/VideoCrafter2/model.ckpt
+  data_root: data
+  train_manifest: data/manifests/train.jsonl
+  val_manifest: data/manifests/val.jsonl
+  test_manifest: data/manifests/test.jsonl
+  train_clips: data/clips/train.jsonl
+  val_clips: data/clips/val.jsonl
+  output: runs/full
+video:
+  frames: 16
+  fps: 8
+  height: 320
+  width: 512
+adapter:
+  gamma_max: 1.0
+  spatial: false
+train:
+  updates: 500
+  accumulation: 4
+  lr: 0.0001
+  weight_decay: 0.01
+  seed: 42
+  eval_every: 100
+  val_repeats: 3
+  save_every: 100
+  lambda_spec: 0.1
+  lambda_temp: 0.1
+  condition_dropout: 0.1
+  grad_clip: 1.0
+  precision: bf16
+  deterministic: false
+sample:
+  steps: 50
+  eta: 0.0
+  guidance: 7.5
+  gamma_factor: 0.5
+  precision: bf16

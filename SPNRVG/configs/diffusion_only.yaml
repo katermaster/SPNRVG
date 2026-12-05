@@ -1,0 +1,7 @@
+extends: full.yaml
+name: diffusion_only
+paths:
+  output: runs/diffusion_only
+train:
+  lambda_spec: 0.0
+  lambda_temp: 0.0

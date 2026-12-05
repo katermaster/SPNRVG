@@ -1,0 +1,6 @@
+extends: full.yaml
+name: no_spectral
+paths:
+  output: runs/no_spectral
+train:
+  lambda_spec: 0.0

@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "If you use this implementation, please cite this software and the associated manuscript."
+type: software
+title: "SPNRVG: Spectral Prior-Guided Noise Refinement for Video Generation"
+version: 0.1.0
+date-released: 2026-12-05
+authors:
+  - family-names: Yan
+    given-names: Wenbin
+  - family-names: Fan
+    given-names: Miao
+  - family-names: Ma
+    given-names: Chen
+license: MIT
+abstract: "Research implementation of spectral-conditioned residual adaptation for frozen VideoCrafter2."

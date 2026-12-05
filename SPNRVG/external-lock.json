@@ -1,0 +1,14 @@
+{
+  "videocrafter": {
+    "repository": "https://github.com/AILab-CVC/VideoCrafter",
+    "revision": "f6c7f7f28f71d3069a9ee0e002d2f4b019eb78f6",
+    "archive_sha256": "e721cd7569ab87579e7bbf4a44b1675a50512a8504bbd2558a106cc540d36b8c",
+    "revision_source": "GitHub source ZIP comment from the local experimental archive"
+  },
+  "vbench": {
+    "repository": "https://github.com/Vchitect/VBench",
+    "revision": "fd18b3d055cb0fc6f066ca90fe2c3c8cbb698490",
+    "archive_sha256": "e8d504fb5f05f68b61c4b730e647a3db9d01bc6001f1167d9ba93d238223782c",
+    "revision_source": "GitHub source ZIP comment from the local experimental archive"
+  }
+}
