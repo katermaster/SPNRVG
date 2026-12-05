@@ -52,6 +52,4 @@ The implementation follows the 16-frame VideoCrafter2 formulation .
 | Output projection | 260 |
 | **Total** | **518,404** |
 
-The raw FP32 parameter storage is 1.98 MiB. This is not total GPU memory or
-checkpoint size. Auxiliary training additionally executes the decoder and encoder
-with input gradients; parameter efficiency alone does not prove runtime efficiency.
+
