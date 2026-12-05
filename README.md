@@ -11,7 +11,6 @@ parameters**; the pretrained backbone remains frozen.
 
 [Method](SPNRVG/docs/METHOD.md) ·
 [Evaluation](SPNRVG/docs/EVALUATION.md) ·
-[Reproducibility](SPNRVG/docs/REPRODUCIBILITY.md) ·
 [Validation](SPNRVG/docs/VALIDATION.md)
 
 ![Architecture of the SPNR spectral prior and noise refinement modules](SPNRVG/docs/assets/architecture.png)
