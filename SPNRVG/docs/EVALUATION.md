@@ -13,8 +13,7 @@ cause an error.
 `index-videos` produces a JSONL manifest. Each line includes `id`, `pair`,
 `category`, `path`, `seed`, and `sha256`. Paths are relative to the manifest file.
 For a custom reference set, supply the same schema without `pair`/`seed`, using
-unique IDs, real categories, and exact selected clips. All frames are decoded;
-evaluation does not silently select a favorable subset.
+unique IDs, real categories, and exact selected clips. 
 
 ## 2. VBench
 
