@@ -1,6 +1,6 @@
 # Method-to-code mapping
 
-The implementation follows the 16-frame VideoCrafter2 formulation . It does not implement temporal extension or a VideoLDM backbone.
+The implementation follows the 16-frame VideoCrafter2 formulation . 
 
 | Paper component | Implementation |
 | --- | --- |
