@@ -7,8 +7,7 @@ SPNRVG implements a spectrum-conditioned residual adapter for a frozen
 [VideoCrafter2](https://github.com/AILab-CVC/VideoCrafter) video diffusion model.
 The adapter combines multi-resolution Fourier descriptors, timestep conditioning,
 and complementary spectral and temporal reconstruction losses. The default
-configuration contains **518,404 trainable parameters**.
-
+configuration contains **518,404 traina
 ![SPNR architecture](docs/assets/architecture.png)
 
 [Manuscript](docs/manuscript.pdf) · [Method and implementation](docs/METHOD.md) ·
