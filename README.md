@@ -1,7 +1,6 @@
 # SPNRVG
 
 **Spectral Prior-Guided Noise Refinement for Video Generation**  
-Wenbin Yan, Miao Fan, and Chen Ma
 
 SPNRVG implements a lightweight, spectrum-conditioned residual adapter for a
 **frozen VideoCrafter2** video diffusion backbone. It combines multi-resolution
