@@ -8,8 +8,7 @@ source, weight, and environment records.
 Text-to-video comparisons pair **prompt ID and random seed**, with identical
 sampler settings. They do not pair a generated frame with a ground-truth scene.
 Every group must contain the same pairs; missing, duplicate, or changed outputs
-cause an error. Use evaluation prompts fixed before inspecting generated outputs.
-The example training-source prompts are for pipeline validation only.
+cause an error. 
 
 `index-videos` produces a JSONL manifest. Each line includes `id`, `pair`,
 `category`, `path`, `seed`, and `sha256`. Paths are relative to the manifest file.
